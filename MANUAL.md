@@ -22,6 +22,12 @@ Each band has a Character selector, a Drive control and a Mix control.
 - Odd is symmetric, odd harmonics only. It suits bass and clean-up.
 - Sine Fold is a sine wavefolder: harmonics climb quickly with Drive. It suits synths and percussion.
 - Rail is a symmetric hard rail with a tight knee. It suits limiting-style thickening.
+- Pentode has a sharp positive knee and a soft negative side. It suits snare and bright guitar.
+- Power is a cubic bend into a soft limit. It suits bass and full mixes.
+- Hard Clip is a symmetric limit with a corner at full scale. It is the most aggressive; use low Drive.
+- Fuzz runs two soft clips in series. It is dense and sustains. It suits leads and distorted bass.
+- Arctan is the gentlest bounded curve. It adds little color and suits mix bus glue.
+- Varistor is an exponential asymmetry. It adds even harmonics with a soft ceiling. It suits vocals.
 
 Drive runs from 0 to 24 dB. Mix runs from 0 to 100 percent. The model keeps small-signal gain near unity, so Drive changes character more than level.
 

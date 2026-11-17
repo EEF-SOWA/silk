@@ -41,4 +41,23 @@ sineFold(x) = sin(1.6 * x) / 1.6;
 // Symmetric hard rail with a tight knee.
 rail(x) = x / pow(1.0 + pow(abs(x), 8.0), 1.0 / 8.0);
 
-process = tri, dual, tube, classA, transformer, diode, transistor, germanium, odd, sineFold, rail;
+// Sharp positive knee, soft negative knee.
+pentode(x) = ma.tanh(1.6 * max(x, 0.0)) / 1.6 + ma.tanh(0.9 * min(x, 0.0)) / 0.9;
+
+// Power-stage style: cubic bend into tanh.
+power(x) = ma.tanh(x + 0.1 * x * x * x);
+
+// Hard limit with a corner at +-1.
+hardClip(x) = x / max(1.0, abs(x));
+
+// Two cascaded soft clips.
+fuzzS(x) = ma.tanh(2.0 * x) / 2.0;
+fuzz(x) = fuzzS(fuzzS(x));
+
+// Arctan: gentle, slope 1 at zero.
+arctan(x) = atan(1.5707963 * x) * 2.0 / 3.1415927;
+
+// Exponential asymmetry: bounded positive side, soft negative side.
+varistor(x) = (1.0 - exp(-2.0 * max(x, 0.0))) / 2.0 + (exp(min(x, 0.0)) - 1.0);
+
+process = tri, dual, tube, classA, transformer, diode, transistor, germanium, odd, sineFold, rail, pentode, power, hardClip, fuzz, arctan, varistor;

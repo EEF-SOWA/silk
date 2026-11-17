@@ -70,6 +70,31 @@ def rail(x: float) -> float:
     return x / (1.0 + abs(x) ** 8) ** (1.0 / 8.0)
 
 
+def pentode(x: float) -> float:
+    return math.tanh(1.6 * max(x, 0.0)) / 1.6 + math.tanh(0.9 * min(x, 0.0)) / 0.9
+
+
+def power(x: float) -> float:
+    return math.tanh(x + 0.1 * x**3)
+
+
+def hard_clip(x: float) -> float:
+    return x / max(1.0, abs(x))
+
+
+def fuzz(x: float) -> float:
+    s = lambda v: math.tanh(2.0 * v) / 2.0
+    return s(s(x))
+
+
+def arctan(x: float) -> float:
+    return math.atan(1.5707963 * x) * 2.0 / 3.1415927
+
+
+def varistor(x: float) -> float:
+    return (1.0 - math.exp(-2.0 * max(x, 0.0))) / 2.0 + (math.exp(min(x, 0.0)) - 1.0)
+
+
 DUAL_SCALE = tri_prime(0.03) * 0.8
 TUBE_SCALE = tri_prime(0.15) + 0.05
 
@@ -85,6 +110,12 @@ CURVES = [
     ("ODD", odd),
     ("SINE_FOLD", sine_fold),
     ("RAIL", rail),
+    ("PENTODE", pentode),
+    ("POWER", power),
+    ("HARD_CLIP", hard_clip),
+    ("FUZZ", fuzz),
+    ("ARCTAN", arctan),
+    ("VARISTOR", varistor),
 ]
 
 

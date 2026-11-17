@@ -3,12 +3,7 @@ use crate::HarmonicType;
 mod curves;
 mod halfband;
 
-use curves::{
-    CLASS_A_F, CLASS_A_F1, DIODE_F, DIODE_F1, DUAL_TRIODE_F, DUAL_TRIODE_F1, GERMANIUM_F,
-    GERMANIUM_F1, HI, LO, N, ODD_F, ODD_F1, RAIL_F, RAIL_F1, SINE_FOLD_F, SINE_FOLD_F1,
-    TRANSFORMER_F, TRANSFORMER_F1, TRANSISTOR_F, TRANSISTOR_F1, TRIODE_F, TRIODE_F1, TUBE_F,
-    TUBE_F1,
-};
+use curves::*;
 use halfband::{H, TAPS};
 
 pub const OS: usize = 4;
@@ -203,6 +198,12 @@ fn table_f(kind: HarmonicType) -> &'static [f32; N] {
         HarmonicType::Odd => &ODD_F,
         HarmonicType::SineFold => &SINE_FOLD_F,
         HarmonicType::Rail => &RAIL_F,
+        HarmonicType::Pentode => &PENTODE_F,
+        HarmonicType::Power => &POWER_F,
+        HarmonicType::HardClip => &HARD_CLIP_F,
+        HarmonicType::Fuzz => &FUZZ_F,
+        HarmonicType::Arctan => &ARCTAN_F,
+        HarmonicType::Varistor => &VARISTOR_F,
     }
 }
 
@@ -220,6 +221,12 @@ fn table_f1(kind: HarmonicType) -> &'static [f32; N] {
         HarmonicType::Odd => &ODD_F1,
         HarmonicType::SineFold => &SINE_FOLD_F1,
         HarmonicType::Rail => &RAIL_F1,
+        HarmonicType::Pentode => &PENTODE_F1,
+        HarmonicType::Power => &POWER_F1,
+        HarmonicType::HardClip => &HARD_CLIP_F1,
+        HarmonicType::Fuzz => &FUZZ_F1,
+        HarmonicType::Arctan => &ARCTAN_F1,
+        HarmonicType::Varistor => &VARISTOR_F1,
     }
 }
 

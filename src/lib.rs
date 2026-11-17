@@ -30,10 +30,17 @@ pub enum HarmonicType {
     #[name = "Sine Fold"]
     SineFold,
     Rail,
+    Pentode,
+    Power,
+    #[name = "Hard Clip"]
+    HardClip,
+    Fuzz,
+    Arctan,
+    Varistor,
 }
 
 impl HarmonicType {
-    pub const ALL: [HarmonicType; 12] = [
+    pub const ALL: [HarmonicType; 18] = [
         HarmonicType::Tape,
         HarmonicType::Triode,
         HarmonicType::DualTriode,
@@ -46,6 +53,12 @@ impl HarmonicType {
         HarmonicType::Odd,
         HarmonicType::SineFold,
         HarmonicType::Rail,
+        HarmonicType::Pentode,
+        HarmonicType::Power,
+        HarmonicType::HardClip,
+        HarmonicType::Fuzz,
+        HarmonicType::Arctan,
+        HarmonicType::Varistor,
     ];
 }
 
