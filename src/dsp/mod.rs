@@ -874,15 +874,15 @@ impl SilkDsp {
             let s1 = &mut self.os.up1[ch];
             let s2 = &mut self.os.up2[ch];
             for (i, &x) in input.iter().enumerate() {
-                let a = s1.process(x);
-                let b = s1.process(0.0);
+                let a = s1.process(x) * 2.0;
+                let b = s1.process(0.0) * 2.0;
                 tmp2[2 * i] = a;
                 tmp2[2 * i + 1] = b;
             }
             let mut o = 0;
             for &x in tmp2[..n2].iter() {
-                let a = s2.process(x);
-                let b = s2.process(0.0);
+                let a = s2.process(x) * 2.0;
+                let b = s2.process(0.0) * 2.0;
                 tmp4[o] = a;
                 tmp4[o + 1] = b;
                 o += 2;

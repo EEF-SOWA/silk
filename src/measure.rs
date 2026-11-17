@@ -105,6 +105,21 @@ fn write_wav(path: &std::path::Path, x: &[f32]) {
 #[test]
 #[ignore]
 fn measure_and_render() {
+    // Linear path gain: band mix 0, so the output is the crossover sum through the oversampler.
+    let x: Vec<f32> = (0..WARM + N)
+        .map(|i| 0.25 * (2.0 * PI * 1000.0 * i as f32 / FS).sin())
+        .collect();
+    let mut zero = params(HarmonicType::Tube, 0.0);
+    for b in zero.bands.iter_mut() {
+        b.mix = 0.0;
+    }
+    let y = run(&x, &zero);
+    let rms = |v: &[f32]| (v.iter().map(|s| s * s).sum::<f32>() / v.len() as f32).sqrt();
+    println!(
+        "linear gain 1 kHz: {:.4} (input rms {:.4})",
+        rms(&y[WARM..]),
+        rms(&x[WARM..])
+    );
     // Level sweep for one type: harmonic balance should hold across input level.
     for amp in [0.03f32, 0.06, 0.125, 0.2, 0.25] {
         let x: Vec<f32> = (0..WARM + N)
