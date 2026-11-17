@@ -15,6 +15,8 @@ use crate::{HarmonicType, SilkParams};
 
 pub const PANEL_W: u32 = 960;
 pub const PANEL_H: u32 = 600;
+/// Space the slider value box takes beside a bar.
+const VALUE_BOX_W: f32 = 64.0;
 
 pub struct SilkEditor {
     params: Arc<SilkParams>,
@@ -61,29 +63,28 @@ impl NiceEguiApp for SilkEditor {
             return;
         };
         let setter = gui_ctx.param_setter();
-        let p = self.params.clone();
-        let peak = self.peak.clone();
-
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
                     .fill(theme::BG)
                     .inner_margin(Margin::same(14)),
             )
-            .show(ui, |ui| {
-                header(ui, &p, &setter);
-                ui.add_space(8.0);
-                presets(ui, &p, &setter);
-                ui.add_space(10.0);
-                ui.columns(3, |cols| {
-                    band_card(&mut cols[0], "LOW", "below 200 Hz", &p, 0, &setter);
-                    band_card(&mut cols[1], "MID", "200 Hz to 4 kHz", &p, 1, &setter);
-                    band_card(&mut cols[2], "HIGH", "above 4 kHz", &p, 2, &setter);
-                });
-                ui.add_space(10.0);
-                footer(ui, &p, &setter, &peak);
-            });
+            .show(ui, |ui| draw(ui, &self.params, &setter, &self.peak));
     }
+}
+
+fn draw(ui: &mut Ui, p: &SilkParams, setter: &ParamSetter, peak: &Arc<[AtomicU32; 2]>) {
+    header(ui, p, setter);
+    ui.add_space(8.0);
+    presets(ui, p, setter);
+    ui.add_space(10.0);
+    ui.columns(3, |cols| {
+        band_card(&mut cols[0], "LOW", "below 200 Hz", p, 0, setter);
+        band_card(&mut cols[1], "MID", "200 Hz to 4 kHz", p, 1, setter);
+        band_card(&mut cols[2], "HIGH", "above 4 kHz", p, 2, setter);
+    });
+    ui.add_space(10.0);
+    footer(ui, p, setter, peak);
 }
 
 fn header(ui: &mut Ui, p: &SilkParams, setter: &ParamSetter) {
@@ -168,10 +169,16 @@ fn band_card(
         type_combo(ui, title, ty, setter);
         ui.add_space(8.0);
         caption(ui, "DRIVE");
-        ui.add(widgets::ParamSlider::for_param(drive, setter).with_width(ui.available_width()));
+        ui.add(
+            widgets::ParamSlider::for_param(drive, setter)
+                .with_width(ui.available_width() - VALUE_BOX_W),
+        );
         ui.add_space(4.0);
         caption(ui, "MIX");
-        ui.add(widgets::ParamSlider::for_param(mix, setter).with_width(ui.available_width()));
+        ui.add(
+            widgets::ParamSlider::for_param(mix, setter)
+                .with_width(ui.available_width() - VALUE_BOX_W),
+        );
     });
 }
 
@@ -299,5 +306,69 @@ fn type_name(t: HarmonicType) -> &'static str {
         HarmonicType::Quad => "Quad",
         HarmonicType::Log => "Log",
         HarmonicType::Half => "Half",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nice_plug::context::gui::GuiContextInner;
+    use nice_plug::prelude::{ParamPtr, PluginApi, PluginState};
+
+    /// Host stand-in: accepts every gesture and does nothing else.
+    #[derive(Default)]
+    struct StubGui;
+
+    impl GuiContextInner for StubGui {
+        fn plugin_api(&self) -> PluginApi {
+            PluginApi::Standalone
+        }
+        fn request_restart(&self) {}
+        unsafe fn raw_begin_set_parameter(&self, _: ParamPtr) {}
+        unsafe fn raw_set_parameter_normalized(&self, _: ParamPtr, _: f32) {}
+        unsafe fn raw_end_set_parameter(&self, _: ParamPtr) {}
+        fn get_state(&self) -> PluginState {
+            unimplemented!()
+        }
+        fn set_state(&self, _: PluginState) {
+            unimplemented!()
+        }
+    }
+
+    #[test]
+    fn layout_fits_the_window() {
+        let p = SilkParams::default();
+        let (w, h) = (PANEL_W as f32, PANEL_H as f32);
+        let ctx = egui::Context::default();
+        theme::apply(&ctx);
+        let gui = StubGui;
+        let setter = ParamSetter::new(&gui);
+        let peak = Arc::new([AtomicU32::new(0), AtomicU32::new(0)]);
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::pos2(0.0, 0.0),
+                egui::vec2(w, h),
+            )),
+            ..Default::default()
+        };
+        let mut content = egui::Rect::NOTHING;
+        let mut out = ctx.run_ui(input, |ui| {
+            content = egui::CentralPanel::default()
+                .frame(
+                    egui::Frame::new()
+                        .fill(theme::BG)
+                        .inner_margin(Margin::same(14)),
+                )
+                .show(ui, |ui| {
+                    draw(ui, &p, &setter, &peak);
+                    ui.min_rect()
+                })
+                .inner;
+        });
+        out.textures_delta.clear();
+        assert!(
+            content.right() <= w - 14.0 + 0.5 && content.bottom() <= h - 14.0 + 0.5,
+            "content {content:?} overflows {w}x{h}"
+        );
     }
 }
