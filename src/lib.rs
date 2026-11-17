@@ -9,6 +9,7 @@ mod editor;
 #[cfg(test)]
 mod measure;
 mod presets;
+mod theme;
 
 use dsp::{DspParams, SilkDsp, PDC_SAMPLES};
 
