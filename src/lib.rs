@@ -6,6 +6,8 @@ use std::sync::Arc;
 
 pub mod dsp;
 mod editor;
+#[cfg(test)]
+mod measure;
 mod presets;
 
 use dsp::{DspParams, SilkDsp, PDC_SAMPLES};
