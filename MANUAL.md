@@ -14,6 +14,14 @@ Each band has a Character selector, a Drive control and a Mix control.
 - Triode is even-harmonic warmth. It suits vocals, strings and pianos.
 - Dual Triode is tighter and more compressed. It suits drums and dense mixes.
 - Tube is odd-harmonic and forward. It suits bass, synths and rock guitars.
+- Class A is a clean, even-led warmth with a gentle knee. It suits acoustic sources.
+- Transformer is a steady iron-core color with a third-harmonic lean. It suits drums and buses.
+- Diode is a symmetric-looking clip with little harmonic content at third. It suits fast, bright sources.
+- Transistor is a soft positive side and a hard negative side. It suits guitars and vocals that need edge.
+- Germanium is the strongest even-harmonic color. It suits lead vocals and vintage character. Keep Drive low; its aliasing is the highest of the set.
+- Odd is symmetric, odd harmonics only. It suits bass and clean-up.
+- Sine Fold is a sine wavefolder: harmonics climb quickly with Drive. It suits synths and percussion.
+- Rail is a symmetric hard rail with a tight knee. It suits limiting-style thickening.
 
 Drive runs from 0 to 24 dB. Mix runs from 0 to 100 percent. The model keeps small-signal gain near unity, so Drive changes character more than level.
 

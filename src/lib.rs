@@ -19,6 +19,34 @@ pub enum HarmonicType {
     #[name = "Dual Triode"]
     DualTriode,
     Tube,
+    // Appended after the first four so saved sessions keep their indexes.
+    #[name = "Class A"]
+    ClassA,
+    Transformer,
+    Diode,
+    Transistor,
+    Germanium,
+    Odd,
+    #[name = "Sine Fold"]
+    SineFold,
+    Rail,
+}
+
+impl HarmonicType {
+    pub const ALL: [HarmonicType; 12] = [
+        HarmonicType::Tape,
+        HarmonicType::Triode,
+        HarmonicType::DualTriode,
+        HarmonicType::Tube,
+        HarmonicType::ClassA,
+        HarmonicType::Transformer,
+        HarmonicType::Diode,
+        HarmonicType::Transistor,
+        HarmonicType::Germanium,
+        HarmonicType::Odd,
+        HarmonicType::SineFold,
+        HarmonicType::Rail,
+    ];
 }
 
 fn unit_param(name: &str, default: f32) -> FloatParam {

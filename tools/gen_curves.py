@@ -36,6 +36,40 @@ def normalize(f, scale: float):
     return lambda x: f(x) / scale
 
 
+def aclip(k: float, b: float, x: float) -> float:
+    t = math.tanh(k * b)
+    return (math.tanh(k * (x + b)) - t) / (k * (1.0 - t * t))
+
+
+def ash(y: float) -> float:
+    return math.log(y + math.sqrt(y * y + 1.0))
+
+
+def transformer(x: float) -> float:
+    return x / (1.0 + 1.0 * max(x, 0.0) + 1.7 * max(-x, 0.0))
+
+
+def diode(x: float) -> float:
+    return ash(max(x, 0.0)) - ash(0.6 * max(-x, 0.0)) / 0.6
+
+
+def transistor(x: float) -> float:
+    a, b = max(x, 0.0), max(-x, 0.0)
+    return a / math.sqrt(1.0 + a * a) - b / (1.0 + b**6) ** (1.0 / 6.0)
+
+
+def odd(x: float) -> float:
+    return x / math.sqrt(1.0 + x * x)
+
+
+def sine_fold(x: float) -> float:
+    return math.sin(1.6 * x) / 1.6
+
+
+def rail(x: float) -> float:
+    return x / (1.0 + abs(x) ** 8) ** (1.0 / 8.0)
+
+
 DUAL_SCALE = tri_prime(0.03) * 0.8
 TUBE_SCALE = tri_prime(0.15) + 0.05
 
@@ -43,6 +77,14 @@ CURVES = [
     ("TRIODE", normalize(tri_raw, 1.0)),
     ("DUAL_TRIODE", normalize(dual_raw, DUAL_SCALE)),
     ("TUBE", normalize(tube_raw, TUBE_SCALE)),
+    ("CLASS_A", lambda x: aclip(0.9, 0.12, x)),
+    ("TRANSFORMER", transformer),
+    ("DIODE", diode),
+    ("TRANSISTOR", transistor),
+    ("GERMANIUM", lambda x: aclip(2.2, 0.35, x)),
+    ("ODD", odd),
+    ("SINE_FOLD", sine_fold),
+    ("RAIL", rail),
 ]
 
 

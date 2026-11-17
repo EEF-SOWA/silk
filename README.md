@@ -28,7 +28,7 @@ The standalone binary is `target/release/silk`.
 ## DSP
 
 - Bands: low below 200 Hz, mid 200 Hz to 4 kHz, high above 4 kHz. Linkwitz-Riley 4th order with allpass compensation.
-- Models: Tape uses Jiles-Atherton hysteresis with even-harmonic bias. Triode uses a Koren-informed asymmetric curve. Dual Triode cascades two triode stages. Tube uses a push-pull pair with a little single-ended content.
+- Models: twelve character types per band (see the manual for the list). Tape uses Jiles-Atherton hysteresis. The other eleven are table-backed curves in `src/dsp/curves.rs`, each with a closed-form Faust definition and an ADAA integral.
 - Oversampling: two cascaded 2x halfband FIR stages, 63 taps each, about -81 dB stopband.
 - ADAA: first order on the table curves. The F1 table is the cumulative integral of the shipped curve.
 - Tone: Smile adds a low shelf, a mid dip and a high shelf. Air adds a 12 kHz shelf.

@@ -3,7 +3,12 @@ use crate::HarmonicType;
 mod curves;
 mod halfband;
 
-use curves::{DUAL_TRIODE_F, DUAL_TRIODE_F1, HI, LO, N, TRIODE_F, TRIODE_F1, TUBE_F, TUBE_F1};
+use curves::{
+    CLASS_A_F, CLASS_A_F1, DIODE_F, DIODE_F1, DUAL_TRIODE_F, DUAL_TRIODE_F1, GERMANIUM_F,
+    GERMANIUM_F1, HI, LO, N, ODD_F, ODD_F1, RAIL_F, RAIL_F1, SINE_FOLD_F, SINE_FOLD_F1,
+    TRANSFORMER_F, TRANSFORMER_F1, TRANSISTOR_F, TRANSISTOR_F1, TRIODE_F, TRIODE_F1, TUBE_F,
+    TUBE_F1,
+};
 use halfband::{H, TAPS};
 
 pub const OS: usize = 4;
@@ -190,6 +195,14 @@ fn table_f(kind: HarmonicType) -> &'static [f32; N] {
         HarmonicType::DualTriode => &DUAL_TRIODE_F,
         HarmonicType::Tube => &TUBE_F,
         HarmonicType::Tape => &TRIODE_F,
+        HarmonicType::ClassA => &CLASS_A_F,
+        HarmonicType::Transformer => &TRANSFORMER_F,
+        HarmonicType::Diode => &DIODE_F,
+        HarmonicType::Transistor => &TRANSISTOR_F,
+        HarmonicType::Germanium => &GERMANIUM_F,
+        HarmonicType::Odd => &ODD_F,
+        HarmonicType::SineFold => &SINE_FOLD_F,
+        HarmonicType::Rail => &RAIL_F,
     }
 }
 
@@ -199,6 +212,14 @@ fn table_f1(kind: HarmonicType) -> &'static [f32; N] {
         HarmonicType::DualTriode => &DUAL_TRIODE_F1,
         HarmonicType::Tube => &TUBE_F1,
         HarmonicType::Tape => &TRIODE_F1,
+        HarmonicType::ClassA => &CLASS_A_F1,
+        HarmonicType::Transformer => &TRANSFORMER_F1,
+        HarmonicType::Diode => &DIODE_F1,
+        HarmonicType::Transistor => &TRANSISTOR_F1,
+        HarmonicType::Germanium => &GERMANIUM_F1,
+        HarmonicType::Odd => &ODD_F1,
+        HarmonicType::SineFold => &SINE_FOLD_F1,
+        HarmonicType::Rail => &RAIL_F1,
     }
 }
 
@@ -1040,9 +1061,68 @@ mod tests {
     }
 
     #[test]
+    fn harmonic_models_are_consistent() {
+        // ADAA needs F1' == f, or every curve aliases differently than its shape says.
+        for kind in HarmonicType::ALL
+            .into_iter()
+            .filter(|k| *k != HarmonicType::Tape)
+        {
+            for x in [-2.0f32, -0.7, -0.2, 0.1, 0.5, 1.3, 2.5] {
+                let h = 1e-3;
+                let slope =
+                    (table_at(table_f1(kind), x + h) - table_at(table_f1(kind), x - h)) / (2.0 * h);
+                let f = table_at(table_f(kind), x);
+                assert!(
+                    (slope - f).abs() < 5e-3,
+                    "{kind:?} at {x}: F1' {slope} vs f {f}"
+                );
+            }
+        }
+        // Every model stays finite at full drive, across host rates.
+        for kind in HarmonicType::ALL {
+            let mut dsp = SilkDsp::new(48_000.0, 64);
+            let p = DspParams {
+                bands: [
+                    BandParams {
+                        kind,
+                        drive_db: 24.0,
+                        mix: 1.0,
+                    },
+                    BandParams {
+                        kind,
+                        drive_db: 24.0,
+                        mix: 1.0,
+                    },
+                    BandParams {
+                        kind,
+                        drive_db: 24.0,
+                        mix: 1.0,
+                    },
+                ],
+                ..params()
+            };
+            let mut l = [0.0f32; 64];
+            let mut r = [0.0f32; 64];
+            for block in 0..200 {
+                for i in 0..64 {
+                    l[i] = 0.9 * ((block * 64 + i) as f32 * 0.37).sin();
+                    r[i] = -l[i];
+                }
+                dsp.process_stereo(&mut l, &mut r, &p);
+                assert!(
+                    l.iter().chain(r.iter()).all(|x| x.is_finite()),
+                    "{kind:?} block {block}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn wet_latency_matches_pdc() {
         // Host rates from 22.05 kHz to 192 kHz with full-scale noise must stay finite.
-        for fs in [1_000.0f32, 1_234.57, 22_050.0, 44_100.0, 48_000.0, 96_000.0, 192_000.0, 768_000.0] {
+        for fs in [
+            1_000.0f32, 1_234.57, 22_050.0, 44_100.0, 48_000.0, 96_000.0, 192_000.0, 768_000.0,
+        ] {
             let mut dsp = SilkDsp::new(fs, 64);
             let p = DspParams {
                 smile: 1.0,

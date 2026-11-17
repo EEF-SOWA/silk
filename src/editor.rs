@@ -264,12 +264,7 @@ fn type_combo(
         egui::ComboBox::from_id_salt(label)
             .selected_text(type_name(current))
             .show_ui(ui, |ui| {
-                for v in [
-                    HarmonicType::Tape,
-                    HarmonicType::Triode,
-                    HarmonicType::DualTriode,
-                    HarmonicType::Tube,
-                ] {
+                for v in HarmonicType::ALL {
                     if ui.selectable_label(current == v, type_name(v)).clicked() {
                         setter.begin_set_parameter(param);
                         setter.set_parameter(param, v);
@@ -286,6 +281,14 @@ fn type_name(t: HarmonicType) -> &'static str {
         HarmonicType::Triode => "Triode",
         HarmonicType::DualTriode => "Dual Triode",
         HarmonicType::Tube => "Tube",
+        HarmonicType::ClassA => "Class A",
+        HarmonicType::Transformer => "Transformer",
+        HarmonicType::Diode => "Diode",
+        HarmonicType::Transistor => "Transistor",
+        HarmonicType::Germanium => "Germanium",
+        HarmonicType::Odd => "Odd",
+        HarmonicType::SineFold => "Sine Fold",
+        HarmonicType::Rail => "Rail",
     }
 }
 

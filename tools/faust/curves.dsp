@@ -15,4 +15,30 @@ dual(x) = dualRaw(x) / 0.78556817;
 tubeRaw(x) = 0.5 * (triRaw(x + 0.15) - triRaw(-x + 0.15)) + 0.05 * triRaw(x);
 tube(x) = tubeRaw(x) / 0.94359775;
 
-process = tri, dual, tube;
+// Shared asymmetric tanh, unit slope at zero.
+aclip(kk, bb, x) = (ma.tanh(kk * (x + bb)) - ma.tanh(kk * bb)) / (kk * (1.0 - ma.tanh(kk * bb) * ma.tanh(kk * bb)));
+
+classA(x) = aclip(0.9, 0.12, x);
+germanium(x) = aclip(2.2, 0.35, x);
+
+// Asymmetric algebraic clip: each side has its own knee.
+transformer(x) = x / (1.0 + 1.0 * max(x, 0.0) + 1.7 * max(-x, 0.0));
+
+// asinh on the positive side, softer asinh on the negative side.
+ash(y) = log(y + sqrt(y * y + 1.0));
+diode(x) = ash(max(x, 0.0)) - ash(0.6 * max(-x, 0.0)) / 0.6;
+
+// Soft positive knee, harder negative knee.
+transistor(x) = max(x, 0.0) / sqrt(1.0 + max(x, 0.0) * max(x, 0.0))
+              - max(-x, 0.0) / pow(1.0 + pow(max(-x, 0.0), 6.0), 1.0 / 6.0);
+
+// Symmetric: odd harmonics only.
+odd(x) = x / sqrt(1.0 + x * x);
+
+// Sine fold: harmonics climb quickly with drive.
+sineFold(x) = sin(1.6 * x) / 1.6;
+
+// Symmetric hard rail with a tight knee.
+rail(x) = x / pow(1.0 + pow(abs(x), 8.0), 1.0 / 8.0);
+
+process = tri, dual, tube, classA, transformer, diode, transistor, germanium, odd, sineFold, rail;

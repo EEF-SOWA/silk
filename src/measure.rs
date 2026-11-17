@@ -119,12 +119,7 @@ fn measure_and_render() {
         alias_db(&s, 10_000.0)
     );
 
-    let kinds = [
-        HarmonicType::Tape,
-        HarmonicType::Triode,
-        HarmonicType::DualTriode,
-        HarmonicType::Tube,
-    ];
+    let kinds = HarmonicType::ALL;
     for kind in kinds {
         let x: Vec<f32> = (0..WARM + N)
             .map(|i| 0.125 * (2.0 * PI * 1000.0 * i as f32 / FS).sin())
