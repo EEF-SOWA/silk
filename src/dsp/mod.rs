@@ -111,7 +111,7 @@ impl TapeHysteresis {
             m: 0.0,
             man_prev: 0.0,
             h_prev: 0.0,
-            bias: 0.04,
+            bias: 0.14,
             offset: 0.0,
             lp: OnePole::new(fs, 16_000.0),
         };
