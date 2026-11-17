@@ -105,6 +105,21 @@ fn write_wav(path: &std::path::Path, x: &[f32]) {
 #[test]
 #[ignore]
 fn measure_and_render() {
+    // Level sweep for one type: harmonic balance should hold across input level.
+    for amp in [0.03f32, 0.06, 0.125, 0.2, 0.25] {
+        let x: Vec<f32> = (0..WARM + N)
+            .map(|i| amp * (2.0 * PI * 1000.0 * i as f32 / FS).sin())
+            .collect();
+        let s = spectrum(&run(&x, &params(HarmonicType::Triode, 12.0))[WARM..]);
+        let p1 = peak_near(&s, 1000.0);
+        let db = |m: f32| 20.0 * (peak_near(&s, m * 1000.0) / p1).log10();
+        println!(
+            "sweep Triode amp {amp}: H2 {:.1} H3 {:.1} H2-H3 {:.1}",
+            db(2.0),
+            db(3.0),
+            db(2.0) - db(3.0)
+        );
+    }
     // Plan budget: under 3 percent of one core for stereo at 48 kHz, 4x oversampling.
     let secs = 10.0f32;
     let x: Vec<f32> = (0..(FS * secs) as usize)
