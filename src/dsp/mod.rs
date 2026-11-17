@@ -438,7 +438,7 @@ impl Biquad {
     }
 
     fn lowpass(&mut self, fs: f32, f: f32, q: f32) {
-        let w0 = 2.0 * std::f64::consts::PI * f as f64 / fs as f64;
+        let w0 = 2.0 * std::f64::consts::PI * f.min(0.45 * fs) as f64 / fs as f64;
         let cos = w0.cos();
         let sin = w0.sin();
         let alpha = sin / (2.0 * q as f64);
@@ -452,7 +452,7 @@ impl Biquad {
     }
 
     fn highpass(&mut self, fs: f32, f: f32, q: f32) {
-        let w0 = 2.0 * std::f64::consts::PI * f as f64 / fs as f64;
+        let w0 = 2.0 * std::f64::consts::PI * f.min(0.45 * fs) as f64 / fs as f64;
         let cos = w0.cos();
         let sin = w0.sin();
         let alpha = sin / (2.0 * q as f64);
@@ -466,7 +466,7 @@ impl Biquad {
     }
 
     fn allpass(&mut self, fs: f32, f: f32, q: f32) {
-        let w0 = 2.0 * std::f64::consts::PI * f as f64 / fs as f64;
+        let w0 = 2.0 * std::f64::consts::PI * f.min(0.45 * fs) as f64 / fs as f64;
         let cos = w0.cos();
         let sin = w0.sin();
         let alpha = sin / (2.0 * q as f64);
@@ -481,7 +481,7 @@ impl Biquad {
 
     fn peaking(&mut self, fs: f32, f: f32, q: f32, db: f32) {
         let a = 10.0f64.powf(db as f64 / 40.0);
-        let w0 = 2.0 * std::f64::consts::PI * f as f64 / fs as f64;
+        let w0 = 2.0 * std::f64::consts::PI * f.min(0.45 * fs) as f64 / fs as f64;
         let cos = w0.cos();
         let sin = w0.sin();
         let alpha = sin / (2.0 * q as f64);
@@ -496,7 +496,7 @@ impl Biquad {
 
     fn low_shelf(&mut self, fs: f32, f: f32, q: f32, db: f32) {
         let a = 10.0f64.powf(db as f64 / 40.0);
-        let w0 = 2.0 * std::f64::consts::PI * f as f64 / fs as f64;
+        let w0 = 2.0 * std::f64::consts::PI * f.min(0.45 * fs) as f64 / fs as f64;
         let cos = w0.cos();
         let sin = w0.sin();
         let alpha = sin / (2.0 * q as f64);
@@ -512,7 +512,7 @@ impl Biquad {
 
     fn high_shelf(&mut self, fs: f32, f: f32, q: f32, db: f32) {
         let a = 10.0f64.powf(db as f64 / 40.0);
-        let w0 = 2.0 * std::f64::consts::PI * f as f64 / fs as f64;
+        let w0 = 2.0 * std::f64::consts::PI * f.min(0.45 * fs) as f64 / fs as f64;
         let cos = w0.cos();
         let sin = w0.sin();
         let alpha = sin / (2.0 * q as f64);
@@ -635,11 +635,13 @@ impl Tone {
 
     fn set(&mut self, fs: f32, smile: f32, air: f32) {
         let q = 0.707;
+        // Shelf corners above Nyquist give bad coefficients at low host rates.
+        let top = 0.45 * fs;
         for ch in 0..2 {
-            self.low[ch].low_shelf(fs, 100.0, q, 4.0 * smile);
+            self.low[ch].low_shelf(fs, 100.0f32.min(top), q, 4.0 * smile);
             self.mid[ch].peaking(fs, 1000.0, 0.9, -3.0 * smile);
-            self.high[ch].high_shelf(fs, 8000.0, q, 4.0 * smile);
-            self.air[ch].high_shelf(fs, 12000.0, q, 6.0 * air);
+            self.high[ch].high_shelf(fs, 8000.0f32.min(top), q, 4.0 * smile);
+            self.air[ch].high_shelf(fs, 12000.0f32.min(top), q, 6.0 * air);
         }
     }
 
@@ -1039,6 +1041,49 @@ mod tests {
 
     #[test]
     fn wet_latency_matches_pdc() {
+        // Host rates from 22.05 kHz to 192 kHz with full-scale noise must stay finite.
+        for fs in [1_000.0f32, 1_234.57, 22_050.0, 44_100.0, 48_000.0, 96_000.0, 192_000.0, 768_000.0] {
+            let mut dsp = SilkDsp::new(fs, 64);
+            let p = DspParams {
+                smile: 1.0,
+                air: 1.0,
+                bands: [
+                    BandParams {
+                        kind: HarmonicType::Tube,
+                        drive_db: 24.0,
+                        mix: 1.0,
+                    },
+                    BandParams {
+                        kind: HarmonicType::Tape,
+                        drive_db: 24.0,
+                        mix: 1.0,
+                    },
+                    BandParams {
+                        kind: HarmonicType::DualTriode,
+                        drive_db: 24.0,
+                        mix: 1.0,
+                    },
+                ],
+                ..params()
+            };
+            let mut s = 1u64;
+            let mut l = [0.0f32; 64];
+            let mut r = [0.0f32; 64];
+            for block in 0..400 {
+                for i in 0..64 {
+                    s = s
+                        .wrapping_mul(6364136223846793005)
+                        .wrapping_add(1442695040888963407);
+                    l[i] = ((s >> 40) as f32 / (1u32 << 24) as f32) * 2.0 - 1.0;
+                    r[i] = -l[i];
+                }
+                dsp.process_stereo(&mut l, &mut r, &p);
+                assert!(
+                    l.iter().chain(r.iter()).all(|x| x.is_finite()),
+                    "fs {fs} block {block}"
+                );
+            }
+        }
         let mut dsp = SilkDsp::new(48_000.0, 512);
         let p = DspParams {
             bands: [
