@@ -295,6 +295,11 @@ fn type_name(t: HarmonicType) -> &'static str {
         HarmonicType::Fuzz => "Fuzz",
         HarmonicType::Arctan => "Arctan",
         HarmonicType::Varistor => "Varistor",
+        HarmonicType::SineAsym => "Sine Asym",
+        HarmonicType::Cubic => "Cubic",
+        HarmonicType::Quad => "Quad",
+        HarmonicType::Log => "Log",
+        HarmonicType::Half => "Half",
     }
 }
 

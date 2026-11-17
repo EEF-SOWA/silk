@@ -37,10 +37,16 @@ pub enum HarmonicType {
     Fuzz,
     Arctan,
     Varistor,
+    #[name = "Sine Asym"]
+    SineAsym,
+    Cubic,
+    Quad,
+    Log,
+    Half,
 }
 
 impl HarmonicType {
-    pub const ALL: [HarmonicType; 18] = [
+    pub const ALL: [HarmonicType; 23] = [
         HarmonicType::Tape,
         HarmonicType::Triode,
         HarmonicType::DualTriode,
@@ -59,6 +65,11 @@ impl HarmonicType {
         HarmonicType::Fuzz,
         HarmonicType::Arctan,
         HarmonicType::Varistor,
+        HarmonicType::SineAsym,
+        HarmonicType::Cubic,
+        HarmonicType::Quad,
+        HarmonicType::Log,
+        HarmonicType::Half,
     ];
 }
 

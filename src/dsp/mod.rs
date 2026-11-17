@@ -204,6 +204,11 @@ fn table_f(kind: HarmonicType) -> &'static [f32; N] {
         HarmonicType::Fuzz => &FUZZ_F,
         HarmonicType::Arctan => &ARCTAN_F,
         HarmonicType::Varistor => &VARISTOR_F,
+        HarmonicType::SineAsym => &SINE_ASYM_F,
+        HarmonicType::Cubic => &CUBIC_F,
+        HarmonicType::Quad => &QUAD_F,
+        HarmonicType::Log => &LOG_F,
+        HarmonicType::Half => &HALF_F,
     }
 }
 
@@ -227,6 +232,11 @@ fn table_f1(kind: HarmonicType) -> &'static [f32; N] {
         HarmonicType::Fuzz => &FUZZ_F1,
         HarmonicType::Arctan => &ARCTAN_F1,
         HarmonicType::Varistor => &VARISTOR_F1,
+        HarmonicType::SineAsym => &SINE_ASYM_F1,
+        HarmonicType::Cubic => &CUBIC_F1,
+        HarmonicType::Quad => &QUAD_F1,
+        HarmonicType::Log => &LOG_F1,
+        HarmonicType::Half => &HALF_F1,
     }
 }
 

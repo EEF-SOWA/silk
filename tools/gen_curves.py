@@ -95,6 +95,27 @@ def varistor(x: float) -> float:
     return (1.0 - math.exp(-2.0 * max(x, 0.0))) / 2.0 + (math.exp(min(x, 0.0)) - 1.0)
 
 
+def sine_asym(x: float) -> float:
+    return math.sin(1.2 * max(x, 0.0)) / 1.2 + math.sin(0.8 * min(x, 0.0)) / 0.8
+
+
+def cubic(x: float) -> float:
+    y = min(max(x, -1.0), 1.0)
+    return y - y**3 / 3.0
+
+
+def quad(x: float) -> float:
+    return math.tanh(x + 0.3 * x * x)
+
+
+def log_c(x: float) -> float:
+    return math.log(1.0 + 2.0 * max(x, 0.0)) / 2.0 - math.log(1.0 - 4.0 * min(x, 0.0)) / 4.0
+
+
+def half(x: float) -> float:
+    return min(x, 0.0) + math.tanh(max(x, 0.0))
+
+
 DUAL_SCALE = tri_prime(0.03) * 0.8
 TUBE_SCALE = tri_prime(0.15) + 0.05
 
@@ -116,6 +137,11 @@ CURVES = [
     ("FUZZ", fuzz),
     ("ARCTAN", arctan),
     ("VARISTOR", varistor),
+    ("SINE_ASYM", sine_asym),
+    ("CUBIC", cubic),
+    ("QUAD", quad),
+    ("LOG", log_c),
+    ("HALF", half),
 ]
 
 

@@ -28,6 +28,11 @@ Each band has a Character selector, a Drive control and a Mix control.
 - Fuzz runs two soft clips in series. It is dense and sustains. It suits leads and distorted bass.
 - Arctan is the gentlest bounded curve. It adds little color and suits mix bus glue.
 - Varistor is an exponential asymmetry. It adds even harmonics with a soft ceiling. It suits vocals.
+- Sine Asym is a sine fold with unequal drive per side. It suits synth pads and keys.
+- Cubic is a cubic bend that goes flat past full scale. It has a smooth, rounded top. It suits keys and pads.
+- Quad adds a square term before the tanh. It gives strong even harmonics with a gentle top. It suits vocals and guitars.
+- Log compresses with a logarithmic curve, with a steeper negative side. It suits drums and percussion.
+- Half is clean on the negative side and tanh on the positive side. It adds uneven, bright harmonics. Its aliasing is the highest of the set; use low Drive.
 
 Drive runs from 0 to 24 dB. Mix runs from 0 to 100 percent. The model keeps small-signal gain near unity, so Drive changes character more than level.
 

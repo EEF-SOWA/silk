@@ -60,4 +60,19 @@ arctan(x) = atan(1.5707963 * x) * 2.0 / 3.1415927;
 // Exponential asymmetry: bounded positive side, soft negative side.
 varistor(x) = (1.0 - exp(-2.0 * max(x, 0.0))) / 2.0 + (exp(min(x, 0.0)) - 1.0);
 
-process = tri, dual, tube, classA, transformer, diode, transistor, germanium, odd, sineFold, rail, pentode, power, hardClip, fuzz, arctan, varistor;
+// Sine with unequal drive per side.
+sineAsym(x) = sin(1.2 * max(x, 0.0)) / 1.2 + sin(0.8 * min(x, 0.0)) / 0.8;
+
+// Cubic bend, flat beyond +-1.
+cubic(x) = y - y * y * y / 3.0 with { y = min(max(x, -1.0), 1.0); };
+
+// Quadratic bias: adds even harmonics through a tanh.
+quad(x) = ma.tanh(x + 0.3 * x * x);
+
+// Logarithmic compression with a different slope per side.
+logC(x) = log(1.0 + 2.0 * max(x, 0.0)) / 2.0 - log(1.0 - 4.0 * min(x, 0.0)) / 4.0;
+
+// Half wave: clean on the negative side, tanh on the positive side.
+half(x) = min(x, 0.0) + ma.tanh(max(x, 0.0));
+
+process = tri, dual, tube, classA, transformer, diode, transistor, germanium, odd, sineFold, rail, pentode, power, hardClip, fuzz, arctan, varistor, sineAsym, cubic, quad, logC, half;
