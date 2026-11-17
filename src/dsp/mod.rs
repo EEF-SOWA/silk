@@ -4,7 +4,7 @@ mod curves;
 mod halfband;
 
 use curves::*;
-use halfband::{H, TAPS};
+use halfband::{CENTER, H, TAPS};
 
 pub const OS: usize = 4;
 pub const PDC_SAMPLES: usize = 47;
@@ -397,14 +397,15 @@ impl HalfBand {
         if self.pos == TAPS {
             self.pos = 0;
         }
-        let mut y = 0.0;
-        let mut idx = self.pos;
-        for k in (0..TAPS).rev() {
-            y += H[k] * self.buf[idx];
-            idx += 1;
-            if idx == TAPS {
-                idx = 0;
-            }
+        // Halfband: every tap with an odd offset from the centre is zero, so only the even taps
+        // and the centre tap contribute. Tap k reads the sample k steps back from the newest.
+        let at = |k: usize| {
+            let i = self.pos + TAPS - 1 - k;
+            self.buf[if i >= TAPS { i - TAPS } else { i }]
+        };
+        let mut y = H[CENTER] * at(CENTER);
+        for k in (0..TAPS).step_by(2) {
+            y += H[k] * at(k);
         }
         y
     }

@@ -105,6 +105,32 @@ fn write_wav(path: &std::path::Path, x: &[f32]) {
 #[test]
 #[ignore]
 fn measure_and_render() {
+    // Plan budget: under 3 percent of one core for stereo at 48 kHz, 4x oversampling.
+    let secs = 10.0f32;
+    let x: Vec<f32> = (0..(FS * secs) as usize)
+        .map(|i| 0.1 * (2.0 * PI * 440.0 * i as f32 / FS).sin())
+        .collect();
+    let p = params(HarmonicType::Tape, 12.0);
+    let t0 = std::time::Instant::now();
+    let _ = run(&x, &p);
+    let used = t0.elapsed().as_secs_f32();
+    println!(
+        "cpu: {:.2} percent of one core, stereo, 48 kHz, all bands active",
+        100.0 * used / secs
+    );
+    for kind in [HarmonicType::Tube, HarmonicType::Triode] {
+        let t0 = std::time::Instant::now();
+        let _ = run(&x, &params(kind, 12.0));
+        println!(
+            "cpu {kind:?}: {:.2} percent of one core",
+            100.0 * t0.elapsed().as_secs_f32() / secs
+        );
+    }
+}
+
+#[test]
+#[ignore]
+fn measure_and_render_listening() {
     // Floor check: band mix 0 leaves only the crossover and oversampler path.
     let x: Vec<f32> = (0..WARM + N)
         .map(|i| 0.5 * (2.0 * PI * 10_000.0 * i as f32 / FS).sin())

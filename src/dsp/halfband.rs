@@ -1,6 +1,7 @@
 #![allow(clippy::excessive_precision)]
 // 63-tap halfband, Kaiser beta 8. Stopband about -81 dB from 0.30 fs.
 pub const TAPS: usize = 63;
+pub const CENTER: usize = (TAPS - 1) / 2;
 pub static H: [f32; TAPS] = [
     -2.401525244e-05,
     3.082244408e-19,
