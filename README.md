@@ -1,5 +1,7 @@
 # Silk
 
+**English** | [한국어](README.ko.md)
+
 Silk is a three-band harmonic exciter by EON Audio, for VST3 and CLAP. It splits the signal into low, mid and high bands, runs each band through one of 23 saturation characters, then adds a smile curve and an air shelf.
 
 ![Silk editor: threads of a sine shaped by each band, with drive and mix knobs, tone, output and peak meter](docs/silk-ui.png)
