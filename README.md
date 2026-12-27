@@ -1,12 +1,54 @@
 # Silk
 
-Silk is a three-band harmonic exciter for VST3 and CLAP. It adds tape, triode, dual triode and tube harmonics to three frequency bands, then applies a smile curve and an air shelf.
+Silk is a three-band harmonic exciter by EON Audio, for VST3 and CLAP. It splits the signal into low, mid and high bands, runs each band through one of 23 saturation characters, then adds a smile curve and an air shelf.
 
-The static curves come from the Faust family in `tools/faust/curves.dsp`. The shipped DSP is a table-backed Rust port. Crossovers, 4x oversampling, Jiles-Atherton tape hysteresis, DC blocking and tone EQ run in Rust.
+![Silk editor: threads of a sine shaped by each band, with drive and mix knobs, tone, output and peak meter](docs/silk-ui.png)
 
-Latency is 47 samples. The plugin reports this value to the host.
+*The screenshot is rendered by the plugin's own UI code, with the default preset and sample meter levels.*
 
-## Build
+Version 0.1.0. There are no prebuilt downloads yet; build it from source.
+
+## Features
+
+- **Three bands**: low below 200 Hz, mid from 200 Hz to 4 kHz, high above 4 kHz. Each has its own character, drive and mix.
+- **23 characters**: tape, triode, tube, transformer, germanium, sine fold and more. [MANUAL.md](MANUAL.md) describes each one.
+- **Thread display**: a sine at eight levels, drawn through each band's real curve with its current drive and mix. The dashed line is the dry signal. It shows the settings, not the incoming audio.
+- **Tone**: Smile lifts both ends and dips the middle. Air adds a high shelf.
+- **Six presets**: Silk Air, Smile Curve, Tape Glue, Triode Warm, Dual Drive and Tube Heat. The matching preset stays lit until you change a value it sets.
+- **Peak meter**: left and right peaks with peak hold and a clip lamp that stays on until you click it.
+- **Latency-matched bypass**: 47 samples in both states, reported to the host.
+
+## Controls
+
+| Control | Range | Default | Function |
+| --- | --- | --- | --- |
+| Character (per band) | 23 types | Tube, Triode, Tape | Saturation curve |
+| DRIVE (per band) | 0 to 24 dB | 6, 4, 8 dB | Level into the curve, with matching gain taken off after it |
+| MIX (per band) | 0 to 100 % | 35, 25, 45 % | Shaped signal against the clean band |
+| SMILE | 0 to 100 % | 30 % | Up to +4 dB at 100 Hz, -3 dB at 1 kHz, +4 dB at 8 kHz |
+| AIR | 0 to 100 % | 25 % | Up to +6 dB high shelf at 12 kHz |
+| MASTER MIX | 0 to 100 % | 100 % | Processed bands against the clean band sum. The host lists it as `Mix` |
+| OUTPUT | -12 to +12 dB | 0 dB | Output trim |
+| BYPASS | on, off | off | Passes the input through, delayed by 47 samples |
+
+Drag a knob up or down, and hold Shift for fine moves. Double-click it, or Ctrl-click (Cmd-click on macOS), to reset it. Click a knob to use the arrow keys, or click its value to type one.
+
+## DSP
+
+- **Crossover**: 4th-order Linkwitz-Riley with allpass compensation. The mixes blend against the crossover's own output, so its phase shift does not comb against the dry path.
+- **Characters**: Tape is a Jiles-Atherton hysteresis model. The other 22 are lookup tables with first-order antiderivative antialiasing (ADAA).
+- **Oversampling**: fixed 4x, two cascaded halfband FIR stages of 63 taps each.
+- **DC**: blocked after each band's curve and at the output.
+
+## Formats
+
+- VST3, CLAP and a standalone binary, stereo in and out.
+- macOS is the development platform. Windows builds and Linux hosts are untested.
+- There is no AU build.
+
+## Build and test
+
+You need a stable Rust toolchain.
 
 ```sh
 cargo test
@@ -14,43 +56,46 @@ cargo clippy --all-targets -- -D warnings
 cargo run --release -p xtask -- bundle silk --release
 ```
 
-The bundles are in `target/bundled`.
+The bundles are written to `target/bundled`. To install the VST3 on macOS, move any older copy out of the way first:
 
 ```sh
-rm -rf ~/Library/Audio/Plug-Ins/VST3/Silk.vst3
+mv ~/Library/Audio/Plug-Ins/VST3/Silk.vst3 /tmp/
 cp -R target/bundled/Silk.vst3 ~/Library/Audio/Plug-Ins/VST3/
+```
+
+To validate the bundles with [pluginval](https://github.com/Tracktion/pluginval) and [clap-validator](https://github.com/free-audio/clap-validator):
+
+```sh
 pluginval --strictness-level 10 --validate target/bundled/Silk.vst3
 clap-validator validate --only-failed target/bundled/Silk.clap
 ```
 
-The standalone binary is `target/release/silk`.
+On Linux, the build needs the development packages for ALSA, JACK, X11, XCB, Xcursor, xkbcommon and OpenGL.
 
-## DSP
-
-- Bands: low below 200 Hz, mid 200 Hz to 4 kHz, high above 4 kHz. Linkwitz-Riley 4th order with allpass compensation.
-- Models: twenty-three character types per band (see the manual for the list). Tape uses Jiles-Atherton hysteresis. The other twenty-two are table-backed curves in `src/dsp/curves.rs`, each with a closed-form Faust definition and an ADAA integral.
-- Oversampling: two cascaded 2x halfband FIR stages, 63 taps each, about -81 dB stopband.
-- ADAA: first order on the table curves. The F1 table is the cumulative integral of the shipped curve.
-- Tone: Smile adds a low shelf, a mid dip and a high shelf. Air adds a 12 kHz shelf.
-- Mix: blends the processed band sum with the unprocessed band sum, so the phase shift of the crossover does not comb against the dry path.
-
-## Curve regeneration
-
-Faust is needed only to change the curve family.
+To redraw the screenshot, run this. It needs no window or GPU, and also writes review images to `target/ui`:
 
 ```sh
-python3 tools/gen_curves.py
+cargo test --lib render_ui -- --ignored
 ```
 
-This writes `src/dsp/curves.rs`. The plugin build does not call Faust.
+The curve tables in `src/dsp/curves.rs` are generated from `tools/faust/curves.dsp`. Only changing the curves needs Faust: run `python3 tools/gen_curves.py`.
 
-## Status
+## Validation
 
-- Unit tests cover silence, finite output, crossover sum, curve points, latency, bypass delay and preset ranges.
-- Pending: alias measurement, harmonic profile checks, pluginval, clap-validator, Ableton load and listening.
+| Check | Status |
+| --- | --- |
+| Unit tests: silence, finite output, crossover sum, curve points, latency, bypass delay, presets, editor layout and input | Pass (macOS arm64 & Linux x86_64: 17 passed, 6 ignored) |
+| `cargo clippy --all-targets -- -D warnings` | Pass (macOS arm64 & Linux x86_64) |
+| `pluginval --strictness-level 10` (VST3) | Pass (macOS arm64) |
+| `clap-validator` (CLAP) | Pass (macOS arm64: 34 passed, 0 failed, 10 skipped) |
+| Loading in a DAW, and listening | Not confirmed on this version |
 
-## Limits
+## Known limitations
 
-- No AU build. nice-plug exports VST3 and CLAP.
-- No quality selector. Oversampling is fixed at 4x.
-- No mid/side processing, external sidechain, preset file browser or spectrum analyzer.
+- Oversampling has no quality selector.
+- There is no mid/side mode, external sidechain, user preset browser or spectrum analyzer.
+- The window has a fixed size of 960 by 600.
+
+## License
+
+`Cargo.toml` declares the ISC license. The bundled fonts, Barlow Condensed, Inter and JetBrains Mono, are under the SIL Open Font License 1.1; their license texts are in `assets/fonts`.

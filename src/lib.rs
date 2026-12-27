@@ -9,6 +9,8 @@ mod editor;
 #[cfg(test)]
 mod measure;
 mod presets;
+#[cfg(test)]
+mod snapshot;
 mod theme;
 
 use dsp::{DspParams, SilkDsp, PDC_SAMPLES};
@@ -291,8 +293,10 @@ impl Plugin for Silk {
         for &x in right[0].iter() {
             pr = pr.max(x.abs());
         }
-        self.peak[0].store(pl.to_bits(), Ordering::Relaxed);
-        self.peak[1].store(pr.to_bits(), Ordering::Relaxed);
+        // Bits of non-negative floats sort like the floats, so the max survives until the editor
+        // takes it and no block peak is missed.
+        self.peak[0].fetch_max(pl.to_bits(), Ordering::Relaxed);
+        self.peak[1].fetch_max(pr.to_bits(), Ordering::Relaxed);
         self.repaint.request_repaint();
         ProcessStatus::Normal
     }

@@ -253,6 +253,24 @@ fn table_at(table: &[f32; N], x: f32) -> f32 {
     }
 }
 
+/// Editor preview: one sine cycle at `level` through a band's character, drive and mix.
+/// Leaves out oversampling, ADAA and the DC blocker. Never called on the audio thread.
+pub fn preview_cycle(kind: HarmonicType, drive_db: f32, mix: f32, level: f32, out: &mut [f32]) {
+    let n = out.len();
+    let drive = db_to_gain(drive_db);
+    // Runs the tape model as if the cycle were a 1 kHz tone.
+    let mut tape = TapeHysteresis::new(n as f32 * 1000.0);
+    // The first pass settles the tape loop, the second one is kept.
+    for i in 0..2 * n {
+        let x = level * (std::f32::consts::TAU * (i % n) as f32 / n as f32).sin();
+        let wet = match kind {
+            HarmonicType::Tape => tape.process(x * drive),
+            kind => table_at(table_f(kind), x * drive),
+        } / drive;
+        out[i % n] = x + (wet - x) * mix.clamp(0.0, 1.0);
+    }
+}
+
 #[inline]
 fn adaa(kind: HarmonicType, prev: &mut f32, x: f32) -> f32 {
     let x = x.clamp(LO, HI);
@@ -996,6 +1014,22 @@ mod tests {
                     mix: 0.0,
                 },
             ],
+        }
+    }
+
+    #[test]
+    fn preview_is_dry_at_zero_mix_and_finite_everywhere() {
+        let mut y = [0.0f32; 96];
+        for kind in HarmonicType::ALL {
+            preview_cycle(kind, 24.0, 0.0, 1.0, &mut y);
+            for (i, &v) in y.iter().enumerate() {
+                let dry = (std::f32::consts::TAU * i as f32 / 96.0).sin();
+                assert!((v - dry).abs() < 1e-6, "{kind:?} sample {i}");
+            }
+            for drive in [0.0, 24.0] {
+                preview_cycle(kind, drive, 1.0, 1.0, &mut y);
+                assert!(y.iter().all(|v| v.is_finite()), "{kind:?} at {drive} dB");
+            }
         }
     }
 

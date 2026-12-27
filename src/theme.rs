@@ -5,35 +5,45 @@ use egui::{
     Visuals,
 };
 
-/// Rack frame and the black gaps around the faceplate.
-pub const BG: Color32 = Color32::from_rgb(9, 10, 11);
-/// Charcoal textured faceplate, the base colour of the bx_console family.
-pub const PANEL_BG: Color32 = Color32::from_rgb(44, 46, 50);
-pub const SUBPANEL_BG: Color32 = Color32::from_rgb(34, 36, 40);
-pub const PANEL_BORDER: Color32 = Color32::from_rgb(12, 13, 15);
-/// Interactive control outlines: at least 3:1 against the panels and the track.
-pub const CONTROL_BORDER: Color32 = Color32::from_rgb(120, 124, 132);
-pub const TRACK_BG: Color32 = Color32::from_rgb(12, 13, 15);
-pub const CONTROL_BG: Color32 = Color32::from_rgb(40, 41, 46);
+/// Mulberry family, darkest to lightest: window, display wells, panels, controls.
+pub const BG: Color32 = Color32::from_rgb(20, 14, 19);
+pub const WELL: Color32 = Color32::from_rgb(13, 9, 13);
+pub const PANEL: Color32 = Color32::from_rgb(44, 32, 42);
+pub const CONTROL: Color32 = Color32::from_rgb(58, 43, 55);
+pub const CONTROL_HOVER: Color32 = Color32::from_rgb(74, 56, 70);
+pub const CONTROL_ACTIVE: Color32 = Color32::from_rgb(88, 67, 83);
+/// Interactive control outlines: at least 3:1 against the panels and the wells.
+pub const CONTROL_BORDER: Color32 = Color32::from_rgb(146, 124, 140);
 
-pub const VU_FACE: Color32 = Color32::from_rgb(30, 31, 35);
-pub const VU_FACE_EDGE: Color32 = Color32::from_rgb(66, 69, 76);
-pub const VU_INK: Color32 = Color32::from_rgb(232, 232, 228);
-pub const VU_RED: Color32 = Color32::from_rgb(255, 84, 70);
+/// One light, top left at 45 degrees: raised edges use LIGHT there and SHADE opposite.
+pub const LIGHT: Color32 = Color32::from_rgb(92, 72, 88);
+pub const SHADE: Color32 = Color32::from_rgb(8, 5, 8);
 
-/// Red LED: the one saturated colour, used for lit and selected states.
-pub const ACCENT: Color32 = Color32::from_rgb(232, 64, 52);
+/// Raw-silk gold: values in use, the lit preset, focus. Never decoration.
+pub const ACCENT: Color32 = Color32::from_rgb(240, 180, 112);
+pub const CLIP: Color32 = Color32::from_rgb(255, 92, 80);
 
-/// Silkscreen ink.
-pub const TEXT: Color32 = Color32::from_rgb(236, 236, 232);
-pub const TEXT_DIM: Color32 = Color32::from_rgb(190, 191, 190);
-/// Secondary text: at least 4.5:1 against PANEL_BG, SUBPANEL_BG and TRACK_BG.
-pub const TEXT_MUTED: Color32 = Color32::from_rgb(156, 158, 160);
+pub const PEARL: Color32 = Color32::from_rgb(244, 234, 226);
+pub const TEXT: Color32 = Color32::from_rgb(240, 232, 228);
+/// Secondary text: at least 4.5:1 on every surface.
+pub const TEXT_MUTED: Color32 = Color32::from_rgb(186, 168, 178);
 
-/// Type scale. Nothing smaller than FS_CAPTION for interactive labels/values.
-pub const FS_CAPTION: f32 = 10.5;
-pub const FS_LABEL: f32 = 11.5;
+/// Type scale. Nothing smaller than FS_CAPTION.
+pub const FS_CAPTION: f32 = 11.5;
+pub const FS_LABEL: f32 = 13.0;
 pub const FS_VALUE: f32 = 16.0;
+pub const FS_TITLE: f32 = 24.0;
+
+pub const S4: f32 = 4.0;
+pub const S8: f32 = 8.0;
+pub const S12: f32 = 12.0;
+pub const S16: f32 = 16.0;
+pub const S24: f32 = 24.0;
+/// Smallest click target.
+pub const HIT: f32 = 32.0;
+
+pub const R_CONTROL: u8 = 4;
+pub const R_PANEL: u8 = 8;
 
 pub fn font_silk(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name("silk".into()))
@@ -93,35 +103,36 @@ pub fn apply(ctx: &egui::Context) {
     let mut style = (*ctx.global_style()).clone();
     let mut v = Visuals::dark();
     v.panel_fill = BG;
-    v.window_fill = BG;
-    v.extreme_bg_color = TRACK_BG;
+    v.window_fill = PANEL;
+    v.window_stroke = Stroke::new(1.0_f32, CONTROL_BORDER);
+    v.extreme_bg_color = WELL;
     v.override_text_color = Some(TEXT);
-    v.widgets.noninteractive.bg_fill = PANEL_BG;
-    v.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, PANEL_BORDER);
-    v.widgets.inactive.bg_fill = CONTROL_BG;
-    v.widgets.inactive.weak_bg_fill = CONTROL_BG;
-    v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, CONTROL_BORDER);
-    v.widgets.inactive.corner_radius = CornerRadius::same(4);
-    v.widgets.hovered.bg_fill = Color32::from_rgb(54, 56, 62);
-    v.widgets.hovered.weak_bg_fill = Color32::from_rgb(54, 56, 62);
-    v.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, TEXT_DIM);
-    v.widgets.hovered.corner_radius = CornerRadius::same(4);
-    v.widgets.active.bg_fill = Color32::from_rgb(64, 66, 72);
-    v.widgets.active.weak_bg_fill = Color32::from_rgb(64, 66, 72);
-    v.widgets.active.bg_stroke = Stroke::new(1.0_f32, ACCENT);
-    v.widgets.active.corner_radius = CornerRadius::same(4);
-    v.selection.stroke = Stroke::new(2.0_f32, TEXT);
+    for (w, fill, edge) in [
+        (&mut v.widgets.inactive, CONTROL, CONTROL_BORDER),
+        (&mut v.widgets.hovered, CONTROL_HOVER, PEARL),
+        (&mut v.widgets.active, CONTROL_ACTIVE, ACCENT),
+        (&mut v.widgets.open, CONTROL_ACTIVE, ACCENT),
+    ] {
+        w.bg_fill = fill;
+        w.weak_bg_fill = fill;
+        w.bg_stroke = Stroke::new(1.0_f32, edge);
+        w.corner_radius = CornerRadius::same(R_CONTROL);
+        w.expansion = 0.0;
+    }
+    v.selection.bg_fill = CONTROL_ACTIVE;
+    v.selection.stroke = Stroke::new(1.0_f32, ACCENT);
     style.visuals = v;
     style.text_styles = [
-        (TextStyle::Small, FontId::proportional(FS_CAPTION)),
-        (TextStyle::Body, FontId::proportional(FS_LABEL)),
-        (TextStyle::Button, font_silk(FS_LABEL + 0.5)),
+        (TextStyle::Small, font_silk(FS_CAPTION)),
+        (TextStyle::Body, font_silk(FS_LABEL)),
+        (TextStyle::Button, font_silk(FS_LABEL)),
         (TextStyle::Monospace, FontId::monospace(FS_LABEL)),
-        (TextStyle::Heading, font_silk_bold(FS_VALUE)),
+        (TextStyle::Heading, font_silk_bold(FS_TITLE)),
     ]
     .into();
-    style.spacing.item_spacing = egui::vec2(8.0, 4.0);
-    style.spacing.button_padding = egui::vec2(8.0, 4.0);
+    style.spacing.item_spacing = egui::vec2(S8, S4);
+    style.spacing.button_padding = egui::vec2(S8, S4);
+    style.spacing.interact_size.y = HIT;
     ctx.set_global_style(style);
 }
 
@@ -150,24 +161,19 @@ mod tests {
     /// The rubric's hard gates: 4.5:1 text, 3:1 control edges.
     #[test]
     fn palette_meets_contrast_gates() {
-        for text in [TEXT, TEXT_DIM, TEXT_MUTED] {
-            assert!(contrast(text, PANEL_BG) >= 4.5, "{text:?} on panel");
-            assert!(contrast(text, SUBPANEL_BG) >= 4.5, "{text:?} on subpanel");
-            assert!(contrast(text, TRACK_BG) >= 4.5, "{text:?} on track");
+        for surface in [BG, WELL, PANEL, CONTROL] {
+            for text in [TEXT, TEXT_MUTED, ACCENT] {
+                assert!(contrast(text, surface) >= 4.5, "{text:?} on {surface:?}");
+            }
         }
-        assert!(
-            contrast(CONTROL_BORDER, PANEL_BG) >= 3.0,
-            "control border on panel"
-        );
-        assert!(
-            contrast(CONTROL_BORDER, SUBPANEL_BG) >= 3.0,
-            "control border on subpanel"
-        );
-        assert!(
-            contrast(CONTROL_BORDER, TRACK_BG) >= 3.0,
-            "control border on track"
-        );
-        assert!(contrast(VU_INK, VU_FACE) >= 4.5, "vu ink on face");
-        assert!(contrast(VU_RED, VU_FACE) >= 4.5, "vu red on face");
+        for surface in [BG, WELL, PANEL] {
+            assert!(
+                contrast(CONTROL_BORDER, surface) >= 3.0,
+                "border on {surface:?}"
+            );
+        }
+        assert!(contrast(WELL, ACCENT) >= 4.5, "ink on a lit button");
+        assert!(contrast(CLIP, WELL) >= 4.5, "clip on well");
+        assert!(contrast(WELL, CLIP) >= 4.5, "ink on a lit clip lamp");
     }
 }

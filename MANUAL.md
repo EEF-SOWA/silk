@@ -44,7 +44,7 @@ Air adds up to 6 dB at 12 kHz. Use it after the high band to make the top feel o
 
 Output trims the result from -12 to +12 dB.
 
-Mix blends the processed band sum with the unprocessed band sum. At 0 percent you hear the crossover path without added harmonics.
+Master Mix (`Mix` in the host) blends the processed band sum with the unprocessed band sum. At 0 percent you hear the crossover path without added harmonics.
 
 Bypass sends the input through the 47-sample delay. The host sees the same latency in both states.
 
@@ -61,4 +61,4 @@ Bypass sends the input through the 47-sample delay. The host sees the same laten
 
 Silk oversamples four times. It adds 47 samples of latency and reports that value to the host.
 
-The crossover uses Linkwitz-Riley filters. The Mix control uses the band sum as its dry source. This avoids phase cancellation between the wet and dry paths.
+The crossover uses Linkwitz-Riley filters. The Master Mix control uses the band sum as its dry source. This avoids phase cancellation between the wet and dry paths.
