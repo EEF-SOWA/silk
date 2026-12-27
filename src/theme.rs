@@ -61,10 +61,6 @@ fn install_fonts(ctx: &egui::Context) {
             &include_bytes!("../assets/fonts/Inter-Medium.ttf")[..],
         ),
         (
-            "jbmono",
-            &include_bytes!("../assets/fonts/JetBrainsMono-Medium.ttf")[..],
-        ),
-        (
             "silk",
             &include_bytes!("../assets/fonts/BarlowCondensed-SemiBold.ttf")[..],
         ),
@@ -82,11 +78,6 @@ fn install_fonts(ctx: &egui::Context) {
         .entry(FontFamily::Proportional)
         .or_default()
         .insert(0, "inter".to_owned());
-    fonts
-        .families
-        .entry(FontFamily::Monospace)
-        .or_default()
-        .insert(0, "jbmono".to_owned());
     fonts.families.insert(
         FontFamily::Name("silk".into()),
         vec!["silk".to_owned(), "inter".to_owned()],

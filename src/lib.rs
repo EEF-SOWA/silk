@@ -49,31 +49,9 @@ pub enum HarmonicType {
 }
 
 impl HarmonicType {
-    pub const ALL: [HarmonicType; 23] = [
-        HarmonicType::Tape,
-        HarmonicType::Triode,
-        HarmonicType::DualTriode,
-        HarmonicType::Tube,
-        HarmonicType::ClassA,
-        HarmonicType::Transformer,
-        HarmonicType::Diode,
-        HarmonicType::Transistor,
-        HarmonicType::Germanium,
-        HarmonicType::Odd,
-        HarmonicType::SineFold,
-        HarmonicType::Rail,
-        HarmonicType::Pentode,
-        HarmonicType::Power,
-        HarmonicType::HardClip,
-        HarmonicType::Fuzz,
-        HarmonicType::Arctan,
-        HarmonicType::Varistor,
-        HarmonicType::SineAsym,
-        HarmonicType::Cubic,
-        HarmonicType::Quad,
-        HarmonicType::Log,
-        HarmonicType::Half,
-    ];
+    pub fn all() -> impl Iterator<Item = Self> {
+        (0..Self::variants().len()).map(Self::from_index)
+    }
 }
 
 fn unit_param(name: &str, default: f32) -> FloatParam {
@@ -149,7 +127,7 @@ pub struct SilkParams {
 impl Default for SilkParams {
     fn default() -> Self {
         Self {
-            bypass: BoolParam::new("Bypass", false),
+            bypass: BoolParam::new("Bypass", false).make_bypass(),
             mix: unit_param("Mix", 1.0),
             smile: unit_param("Smile", 0.30),
             air: unit_param("Air", 0.25),
@@ -170,7 +148,6 @@ impl Default for SilkParams {
 pub struct Silk {
     params: Arc<SilkParams>,
     dsp: SilkDsp,
-    sample_rate: f32,
     peak: Arc<[AtomicU32; 2]>,
     repaint: RepaintNotifier,
     editor_state: Arc<EguiEditorState>,
@@ -181,7 +158,6 @@ impl Default for Silk {
         Self {
             params: Arc::new(SilkParams::default()),
             dsp: SilkDsp::new(48_000.0, 1024),
-            sample_rate: 48_000.0,
             peak: Arc::new([AtomicU32::new(0), AtomicU32::new(0)]),
             repaint: RepaintNotifier::new(),
             editor_state: EguiEditorState::from_size(
@@ -231,7 +207,6 @@ impl Plugin for Silk {
         buffer_config: &BufferConfig,
         context: &mut impl ActivateContext<Self>,
     ) -> bool {
-        self.sample_rate = buffer_config.sample_rate;
         self.dsp.prepare(
             buffer_config.sample_rate,
             buffer_config.max_buffer_size.max(1) as usize,

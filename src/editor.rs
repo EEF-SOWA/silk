@@ -8,10 +8,10 @@ use egui::{
     WidgetInfo,
 };
 use nice_plug::context::gui::{GuiContext, ParamSetter};
-use nice_plug::prelude::{EnumParam, FloatParam, Param};
+use nice_plug::prelude::{Enum, EnumParam, FloatParam, Param};
 use nice_plug_egui::{
-    create_egui_editor, EguiEditor, EguiEditorState, EguiNiceSettings, Frame, NiceEguiApp,
-    RepaintNotifier,
+    create_egui_editor, EguiEditor, EguiEditorState, EguiNiceSettings, Frame, GlConfig,
+    GraphicsConfig, NiceEguiApp, RepaintNotifier,
 };
 
 use crate::dsp::preview_cycle;
@@ -52,10 +52,18 @@ pub fn create(
     peak: Arc<[AtomicU32; 2]>,
     repaint: RepaintNotifier,
 ) -> Option<EguiEditor<SilkEditor>> {
+    // Xvfb and some Linux GLX configs lack sRGB framebuffers; egui disables sRGB output anyway.
+    let settings = EguiNiceSettings::new().with_graphics_config(GraphicsConfig {
+        gl_config: GlConfig {
+            srgb: false,
+            ..Default::default()
+        },
+        ..Default::default()
+    });
     create_egui_editor(
         state,
         repaint,
-        EguiNiceSettings::new(),
+        settings,
         SilkEditor {
             params,
             peak,
@@ -130,7 +138,7 @@ impl Meter {
     fn update(&mut self, peaks: [f32; 2], dt: f32) {
         let fall = Self::FALL_DB_PER_S * dt;
         for (ch, peak) in peaks.into_iter().enumerate() {
-            let db = (20.0 * peak.max(1e-9).log10()).clamp(Self::FLOOR, Self::TOP);
+            let db = (20.0 * peak.max(1e-9).log10()).max(Self::FLOOR);
             self.level[ch] = db.max(self.level[ch] - fall);
             if db >= self.hold[ch] {
                 self.hold[ch] = db;
@@ -369,10 +377,10 @@ fn type_combo(ui: &mut Ui, id: &str, param: &EnumParam<HarmonicType>, setter: &P
     egui::ComboBox::from_id_salt(id)
         .width(ui.available_width())
         .height(256.0)
-        .selected_text(type_name(current))
+        .selected_text(HarmonicType::variants()[current.to_index()])
         .show_ui(ui, |ui| {
-            for v in HarmonicType::ALL {
-                if ui.selectable_label(current == v, type_name(v)).clicked() {
+            for (v, name) in HarmonicType::all().zip(HarmonicType::variants()) {
+                if ui.selectable_label(current == v, *name).clicked() {
                     set(param, v, setter);
                 }
             }
@@ -768,34 +776,6 @@ fn set<P: Param>(param: &P, value: P::Plain, setter: &ParamSetter) {
     setter.end_set_parameter(param);
 }
 
-fn type_name(t: HarmonicType) -> &'static str {
-    match t {
-        HarmonicType::Tape => "Tape",
-        HarmonicType::Triode => "Triode",
-        HarmonicType::DualTriode => "Dual Triode",
-        HarmonicType::Tube => "Tube",
-        HarmonicType::ClassA => "Class A",
-        HarmonicType::Transformer => "Transformer",
-        HarmonicType::Diode => "Diode",
-        HarmonicType::Transistor => "Transistor",
-        HarmonicType::Germanium => "Germanium",
-        HarmonicType::Odd => "Odd",
-        HarmonicType::SineFold => "Sine Fold",
-        HarmonicType::Rail => "Rail",
-        HarmonicType::Pentode => "Pentode",
-        HarmonicType::Power => "Power",
-        HarmonicType::HardClip => "Hard Clip",
-        HarmonicType::Fuzz => "Fuzz",
-        HarmonicType::Arctan => "Arctan",
-        HarmonicType::Varistor => "Varistor",
-        HarmonicType::SineAsym => "Sine Asym",
-        HarmonicType::Cubic => "Cubic",
-        HarmonicType::Quad => "Quad",
-        HarmonicType::Log => "Log",
-        HarmonicType::Half => "Half",
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -960,7 +940,7 @@ mod tests {
         let setter = ParamSetter::new(&StubGui);
         for ppp in [1.0, 1.5, 2.0] {
             let mut h = Harness::new(ppp);
-            for ty in HarmonicType::ALL {
+            for (ty, name) in HarmonicType::all().zip(HarmonicType::variants()) {
                 let p = &h.params;
                 for t in [&p.lo_type, &p.mid_type, &p.hi_type] {
                     set(t, ty, &setter);
@@ -978,7 +958,7 @@ mod tests {
                 for s in &out.shapes {
                     text_rects(&s.shape, s.clip_rect, &mut texts);
                 }
-                assert!(texts.iter().any(|t| t.0 == type_name(ty)), "{ty:?} is cut");
+                assert!(texts.iter().any(|t| t.0 == *name), "{ty:?} is cut");
                 for (i, (text, rect, clip)) in texts.iter().enumerate() {
                     let window = Rect::from_min_size(Pos2::ZERO, vec2(W, H));
                     assert!(
@@ -1076,6 +1056,11 @@ mod tests {
         }
         assert!(!m.moving());
         assert!(m.clipped);
+        m.update([4.0, 0.0], 0.01);
+        assert!(
+            (m.hold[0] - 12.04).abs() < 0.01,
+            "the readout goes past the bar"
+        );
         assert_eq!(Meter::norm(f32::NEG_INFINITY), 0.0);
         assert_eq!(Meter::norm(Meter::TOP), 1.0);
     }

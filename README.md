@@ -89,16 +89,16 @@ Linux에서 빌드하려면 ALSA, JACK, X11, XCB, Xcursor, xkbcommon, OpenGL 개
 cargo test --lib render_ui -- --ignored
 ```
 
-`src/dsp/curves.rs`의 커브 테이블은 `tools/faust/curves.dsp`에서 생성됩니다. 커브를 수정하는 경우에만 Faust가 필요하며 `python3 tools/gen_curves.py`로 재생성합니다.
+`src/dsp/curves.rs`의 커브 테이블은 커브 수식이 정의된 `tools/gen_curves.py`에서 생성됩니다. 커브를 수정한 뒤 `python3 tools/gen_curves.py`로 재생성합니다.
 
 ## 검증 현황
 
 | 항목 | 상태 |
 | --- | --- |
-| 단위 테스트: 무음 출력, 유한 값 검증, 크로스오버 합산, 커브 포인트, 레이턴시, 바이패스 지연, 프리셋, 에디터 레이아웃 및 입력 | Pass (macOS arm64 & Linux x86_64: 17 passed, 6 ignored) |
-| `cargo clippy --all-targets -- -D warnings` | Pass (macOS arm64 & Linux x86_64) |
-| `pluginval --strictness-level 10` (VST3) | Pass (macOS arm64) |
-| `clap-validator` (CLAP) | Pass (macOS arm64: 34 passed, 0 failed, 10 skipped) |
+| 단위 테스트: 무음 출력, 유한 값 검증, 크로스오버 합산, 커브 포인트, 레이턴시, 바이패스 지연, NaN 복구, 프리셋, 에디터 레이아웃 및 입력 | Pass (Linux x86_64: 22 passed, 6 ignored) |
+| `cargo clippy --all-targets -- -D warnings` | Pass (Linux x86_64) |
+| `pluginval --strictness-level 10` (VST3) | Pass (Linux x86_64, Xvfb) |
+| `clap-validator` (CLAP) | Pass (Linux x86_64: 34 passed, 0 failed, 10 skipped) |
 | DAW 로딩 및 청음 테스트 | Not confirmed on this version (이 버전에서는 미확인) |
 
 ## 알려진 제한사항
@@ -109,4 +109,4 @@ cargo test --lib render_ui -- --ignored
 
 ## 라이선스
 
-Silk는 ISC 라이선스를 따릅니다([LICENSE](LICENSE) 참고, `Cargo.toml`에도 명시). 포함된 폰트(Barlow Condensed, Inter, JetBrains Mono)는 SIL Open Font License 1.1을 따르며, 라이선스 전문은 `assets/fonts`에 있습니다.
+Silk는 ISC 라이선스를 따릅니다([LICENSE](LICENSE) 참고, `Cargo.toml`에도 명시). 포함된 폰트(Barlow Condensed, Inter)는 SIL Open Font License 1.1을 따르며, 라이선스 전문은 `assets/fonts`에 있습니다.

@@ -175,8 +175,7 @@ fn measure_and_render_listening() {
         alias_db(&s, 10_000.0)
     );
 
-    let kinds = HarmonicType::ALL;
-    for kind in kinds {
+    for kind in HarmonicType::all() {
         let x: Vec<f32> = (0..WARM + N)
             .map(|i| 0.125 * (2.0 * PI * 1000.0 * i as f32 / FS).sin())
             .collect();
@@ -214,7 +213,7 @@ fn measure_and_render_listening() {
         })
         .collect();
     write_wav(&dir.join("dry.wav"), &chord);
-    for kind in kinds {
+    for kind in HarmonicType::all() {
         let name = format!("{kind:?}_12db").to_lowercase();
         write_wav(
             &dir.join(format!("{name}.wav")),
