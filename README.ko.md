@@ -100,4 +100,4 @@ cargo test --lib render_ui -- --ignored
 
 ## 라이선스
 
-`Cargo.toml`에 따라 ISC 라이선스가 적용됩니다. 포함된 폰트(Barlow Condensed, Inter, JetBrains Mono)는 SIL Open Font License 1.1을 따르며, 라이선스 전문은 `assets/fonts`에 있습니다.
+Silk는 ISC 라이선스를 따릅니다([LICENSE](LICENSE) 참고, `Cargo.toml`에도 명시). 포함된 폰트(Barlow Condensed, Inter, JetBrains Mono)는 SIL Open Font License 1.1을 따르며, 라이선스 전문은 `assets/fonts`에 있습니다.

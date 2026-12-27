@@ -100,4 +100,4 @@ The curve tables in `src/dsp/curves.rs` are generated from `tools/faust/curves.d
 
 ## License
 
-`Cargo.toml` declares the ISC license. The bundled fonts, Barlow Condensed, Inter and JetBrains Mono, are under the SIL Open Font License 1.1; their license texts are in `assets/fonts`.
+Silk is licensed under the ISC License; see [LICENSE](LICENSE) (also declared in `Cargo.toml`). The bundled fonts, Barlow Condensed, Inter and JetBrains Mono, are under the SIL Open Font License 1.1; their license texts are in `assets/fonts`.
